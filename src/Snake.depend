@@ -1,0 +1,26 @@
+# depslib dependency file v1.0
+1586834020 source:c:\projects\snake\main.cpp
+	<cstdlib>
+	<iostream>
+	<unistd.h>
+	"Util.h"
+	<conio.h>
+	"BodySegment.h"
+	"FoodParticle.h"
+
+1586832654 source:c:\projects\snake\bodysegment.cpp
+	<iostream>
+	"BodySegment.h"
+
+1586752097 c:\projects\snake\util.h
+	<time.h>
+	<unistd.h>
+	<stdarg.h>
+	<windows.h>
+
+1586751462 c:\projects\snake\bodysegment.h
+
+1586749009 source:c:\projects\snake\foodparticle.cpp
+
+1586749554 c:\projects\snake\foodparticle.h
+
