@@ -2,8 +2,6 @@
 #include <iostream>
 #include <unistd.h>
 #include "Util.h"
-#include <conio.h>
-
 #include "BodySegment.h"
 #include "FoodParticle.h"
 using namespace std;
@@ -16,25 +14,13 @@ enum Direction
     Up
 };
 
-#define NANO_SECOND_MULTIPLIER  1000000  // 1 millisecond = 1,000,000 Nanoseconds
-#define UP 72
-#define DN 80
-#define LF 75
-#define RT 77
-#define W  119
-#define S  115
-#define A  97
-#define D  100
-#define SB 32
-#define F5 63
-
 bool sound = false;
 bool drawFood = false;
 bool moarFood = false;
 bool boom = false; //game over animation is in progress
 bool in_play = false; //whether or not the game is active
-int field_width = 50; //width of the terminal
-int field_height = 25; //height of the terminal
+int field_width = 50 + TERMINAL_OFFSET_X; //width of the terminal
+int field_height = 25 + TERMINAL_OFFSET_Y; //height of the terminal
 int length = 10; //number of snake segments
 int key = -1; //keyboard key
 int prevkey = -1; //keyboard key
@@ -52,49 +38,34 @@ string charFood = "X";
 string charFieldTopBottom = "-";
 string charFieldLeftRight = "|";
 
-
 void draw_field()
 {
-    for (int x = 0; x < field_width + 1; x++)
+    for (int x = TERMINAL_OFFSET_X; x < field_width + 1; x++)
     {
-        for (int y = 0; y < field_height + 1; y++)
+        for (int y = TERMINAL_OFFSET_Y; y < field_height + 1; y++)
         {
             printToCoordinates(x, y, charClear.c_str());
         }
     }
     //draw top
-    for (int i = 0; i < field_width + 1; i++)
+    for (int i = TERMINAL_OFFSET_Y; i < field_width + 1; i++)
     {
         printToCoordinates(i, 0, charFieldTopBottom.c_str());
     }
     //draw bottom
-    for (int i = 0; i < field_width + 1; i++)
+    for (int i = TERMINAL_OFFSET_Y; i < field_width + 1; i++)
     {
         printToCoordinates(i, field_height + 1, charFieldTopBottom.c_str());
     }
     //draw left side
-    for (int i = 0; i < field_height + 2; i++)
+    for (int i = TERMINAL_OFFSET_X; i < field_height + 2; i++)
     {
         printToCoordinates(0, i, charFieldLeftRight.c_str());
     }
     //draw right side
-    for (int i = 0; i < field_height + 2; i++)
+    for (int i = TERMINAL_OFFSET_X; i < field_height + 2; i++)
     {
         printToCoordinates(field_width + 1, i, charFieldLeftRight.c_str());
-    }
-}
-void get_input()
-{
-    if (kbhit() != 0)
-    {
-        prevkey = key;
-        int i=0;
-        while (kbhit() != 0)
-        {
-            i++;
-            key = getch();
-            printToCoordinates(field_width + 2, i, "%i", key);
-        }
     }
 }
 void set_direction()
@@ -117,6 +88,7 @@ void set_direction()
         {
             dir = Direction::Right;
         }
+        prevkey = key;
     }
 }
 void game_over()
@@ -132,7 +104,7 @@ void new_game()
         snake->Destroy(&snake);
     }
     snake = NULL;
-    snake->append(&snake, 1, 1);
+    snake->append(&snake, 1 + TERMINAL_OFFSET_X, 1 + TERMINAL_OFFSET_Y);
     snake_head = snake;
     snake_tail = snake;
     draw_field();
@@ -150,6 +122,29 @@ void place_food(int X, int Y, int nutrition)
     food->X = X;
     food->Y = Y;
     food->nutrition = nutrition;
+}
+void moar_food(){
+    int x = 0;
+    int y = 0;
+    while(true)
+    {
+        x = (rand() % field_width) + 1;
+        y = (rand() % field_height) + 1;
+
+        bool terminal_offset_check = true;
+
+        if (x < FIELD_OFFSET_X1 || x > FIELD_OFFSET_X + field_width)
+            terminal_offset_check = false;
+
+        if (y < FIELD_OFFSET_Y1 || y > field_height - FIELD_OFFSET_Y2)
+            terminal_offset_check = false;
+
+        if (terminal_offset_check && !snake->HitTest(&snake, x, y, true))
+            break;
+    }
+    place_food(x, y, food_nutrition);
+    moarFood = false;
+    drawFood = true;
 }
 void newPosition(struct BodySegment** head_ref)
 {
@@ -172,18 +167,7 @@ void newPosition(struct BodySegment** head_ref)
     }
     if (moarFood)
     {
-        int x = 0;
-        int y = 0;
-        while(true)
-        {
-            x = (rand() % field_width) + 1;
-            y = (rand() % field_height) + 1;
-            if (!head->HitTest(&head, x, y, true))
-                break;
-        }
-        place_food(x, y, food_nutrition);
-        moarFood = false;
-        drawFood = true;
+        moar_food();
     }
 }
 void one_move()
@@ -212,7 +196,7 @@ void one_move()
     }
     if (dir == Direction::Left)
     {
-        if (head->X - 1 < 1)
+        if (head->X - 1 < 1 + FIELD_OFFSET_X)
         {
             //struck the left wall
             game_over();
@@ -225,7 +209,7 @@ void one_move()
     }
     if (dir == Direction::Up)
     {
-        if (head->Y - 1 == 0)
+        if (head->Y - 1 == 0 + FIELD_OFFSET_Y)
         {
             //struck the top wall
             game_over();
@@ -238,7 +222,7 @@ void one_move()
     }
     if (dir == Direction::Down)
     {
-        if (head->Y + 1 > field_height)
+        if (head->Y + 1 > field_height - FIELD_OFFSET_Y2)
         {
             //struck the bottom wall
             game_over();
@@ -299,10 +283,10 @@ void one_frame()
     }
 }
 void show_help(){
-    cout << "SNAKE!  Eat the food particles ( X ) to grow!" << endl;
-    cout << "HELP:" << endl;
-    cout << "F5:       Enable/Disable sound" << endl;
-    cout << "Spacebar: Start Game" << endl;
+
+    printToCoordinates(TERMINAL_OFFSET_X + 1, TERMINAL_OFFSET_Y + 1, "%s", "SNAKE!  Eat the food particles ( X ) to grow!");
+    printToCoordinates(TERMINAL_OFFSET_X + 1, TERMINAL_OFFSET_Y + 2, "%s", "F5:       Enable/Disable sound");
+    printToCoordinates(TERMINAL_OFFSET_X + 1, TERMINAL_OFFSET_Y + 3, "%s", "Spacebar: Start Game");
 }
 void kaboom()
 {
@@ -314,20 +298,30 @@ void kaboom()
 int main()
 {
     hidecursor();
+    draw_field();
     show_help();
     //game loop
     while(true)
     {
         //input
-        get_input();
+        int maybeKey = -1;
+        maybeKey = get_input();
+        if (maybeKey > -1)
+            key = maybeKey;
+
         //process
         nsleep(speed);
+//        nsleep(1);
+//        moar_food();
+//        printToCoordinates(food->X, food->Y, "%s", charFood.c_str());
+//        continue;
         if (in_play)
         {
             set_direction();
             one_move();
             //output
             one_frame();
+            key = -1;
         }
         else if (boom)
         {
@@ -336,12 +330,13 @@ int main()
         else if (key == SB)
         {
             new_game();
+            key = -1;
         }
         else if (key == F5)
         {
             sound = !sound;
-            printToCoordinates(1, field_height+1, "%s", "Sound: ");
-            cout << sound;
+            printToCoordinates(1, field_height + 1, "%s%i", "Sound: ", sound);
+            //cout << sound;
             key = -1;
         }
     }
