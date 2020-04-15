@@ -13,7 +13,7 @@
 #include <sys/select.h>
 #include <termios.h>
 #include <sys/ioctl.h>
-#endif // WINDOWS
+#endif
 
 ///https://stackoverflow.com/a/33412960/6620171
 int nsleep(long miliseconds)
