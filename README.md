@@ -13,3 +13,9 @@ To build with windows for windows include the preprocessor definition WINDOWS
 ## Linux
 
 To build with linux for linux no preprocessor definition is needed.
+
+# PLAY SNAKE ONLINE!!!
+
+SSH to fartwhif.myqnapcloud.com port 57160
+user gamer
+password gamer
