@@ -18,6 +18,10 @@
 ///https://stackoverflow.com/a/33412960/6620171
 int nsleep(long miliseconds)
 {
+#ifdef WINDOWS
+    Sleep((DWORD)miliseconds);
+    return 0;
+#else
     struct timespec req, rem;
 
     if(miliseconds > 999)
@@ -31,6 +35,7 @@ int nsleep(long miliseconds)
         req.tv_nsec = miliseconds * 1000000;    /* Must be in range of 0 to 999999999 */
     }
     return nanosleep(&req, &rem);
+#endif
 }
 
 #ifdef WINDOWS
